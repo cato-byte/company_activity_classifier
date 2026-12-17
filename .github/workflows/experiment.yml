@@ -1,0 +1,31 @@
+# Answers two questions on the real register: which model, and is retraining useful?
+name: Experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      share:
+        description: Share of the register to read
+        default: "0.2"
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[training]"
+      - run: company-activity experiment --share "$SHARE"
+        env:
+          SHARE: ${{ inputs.share }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment
+          path: reports

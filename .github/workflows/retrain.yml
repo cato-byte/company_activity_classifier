@@ -1,0 +1,68 @@
+# Every month: check the model in use, train another one, and release it only if it is better.
+# The versions are kept in the GitHub release "registry", so there is no server to pay for.
+name: Retrain
+
+on:
+  schedule:
+    - cron: "0 5 20 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency: retrain
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[training]"
+
+      - name: Get the previous versions
+        run: |
+          if gh release view registry > /dev/null 2>&1; then
+            gh release download registry --pattern registry.tar.gz
+            tar -xzf registry.tar.gz
+          else
+            gh release create registry --prerelease --title "Versions of the model" \
+              --notes "Every version of the model, in MLflow. The Retrain workflow updates it."
+          fi
+
+      - name: Check, train and compare
+        run: |
+          company-activity retrain
+          cat reports/report.md >> "$GITHUB_STEP_SUMMARY"
+          company-activity export
+
+      - name: Save the versions
+        run: |
+          tar -czf registry.tar.gz registry
+          tar -czf model.tar.gz model
+          gh release upload registry registry.tar.gz model.tar.gz reports/report.json --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: reports
+
+      - name: Publish the API with the new model
+        run: |
+          if [ "$(jq .decision.released reports/report.json)" = true ]; then
+            docker build --tag "$IMAGE:latest" --tag "$IMAGE:model-$(date +%Y-%m)" .
+            docker run --detach --name api --publish 8000:8000 "$IMAGE:latest"
+            curl --silent --fail --retry 10 --retry-delay 2 --retry-all-errors \
+              --json '{"names": ["LEEDS PLUMBING AND HEATING LTD"]}' localhost:8000/classify
+            echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+            docker push --all-tags "$IMAGE"
+          fi
