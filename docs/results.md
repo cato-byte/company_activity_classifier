@@ -52,6 +52,9 @@ monthly runs should end with "nothing changes". This is what the release rule is
 - The target of 85% is chosen on older companies, and the newest ones are a little different. The real
   number can be just under it, as in the fifth line above.
 
+- Drift was tested with invented companies only. The first real comparison is in January 2027, when the
+  register contains companies registered after version 1 was judged.
+
 ## Do it again
 
 Run the `Experiment` workflow, or:
