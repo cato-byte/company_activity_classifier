@@ -25,7 +25,7 @@ training = [
     "alembic>=1.13",
     "evidently>=0.7",         # monitoring reports
     "onnxruntime>=1.19",      # runs the embedding model
-    "tokenizers>=0.20",       # prepares its text
+    "tokenizers>=1.0",       # prepares its text
     "huggingface_hub>=0.25",  # downloads it
 ]
 dev = ["company-activity-classifier[training]", "pytest>=8", "ruff>=0.6"]

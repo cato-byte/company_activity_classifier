@@ -59,14 +59,15 @@ class Embedder(TransformerMixin, BaseEstimator):
     def transform(self, names):
         from huggingface_hub import hf_hub_download
         from onnxruntime import InferenceSession
-        from tokenizers import Tokenizer
+        from tokenizers import Padding, Tokenizer, Truncation
 
         def download(file):
             return hf_hub_download(self.REPOSITORY, file, revision=self.REVISION)
 
         tokenizer = Tokenizer.from_file(download("tokenizer.json"))
-        tokenizer.enable_truncation(32)
-        tokenizer.enable_padding()
+        tokenizer.truncation = Truncation(32)
+        tokenizer.padding = Padding()
+        tokenizer = tokenizer.compile()
         session = InferenceSession(download("onnx/model.onnx"))
 
         names = [clean(name) for name in names]
