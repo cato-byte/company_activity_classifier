@@ -4,6 +4,7 @@ import numpy as np
 from sklearn.metrics import f1_score
 
 TARGET = 0.85  # a suggestion must be right this often
+MINIMUM_ANSWERS = 100  # fewer right answers could be luck
 
 
 def predict(model, names):
@@ -22,8 +23,7 @@ def choose_threshold(model, names, sectors, target=TARGET):
     order = np.argsort(-confidence)
     right = (predicted == np.asarray(sectors))[order]
     accuracy = right.cumsum() / np.arange(1, len(right) + 1)
-    # Ignore the first names: one lucky answer is not a measure.
-    enough = np.flatnonzero((accuracy >= target) & (np.arange(len(right)) >= 100))
+    enough = np.flatnonzero((accuracy >= target) & (np.arange(len(right)) >= MINIMUM_ANSWERS))
     return float(confidence[order][enough[-1]]) if len(enough) else 1.01  # never sure
 
 

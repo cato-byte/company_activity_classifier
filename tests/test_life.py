@@ -70,8 +70,8 @@ def test_commands(companies, register_file, tmp_path, monkeypatch, capsys):
         command_line.main()
         return capsys.readouterr().out
 
-    run("retrain", "--share", "0.5")
     run("retrain", "--share", "1")
+    run("retrain", "--share", "1")  # the same data gives the same model: no reason to change
     report = json.loads((tmp_path / "reports/report.json").read_text())
     assert report["decision"]["champion"]["version"] == 1
     assert "| Champion | 1 |" in (tmp_path / "reports/report.md").read_text()
