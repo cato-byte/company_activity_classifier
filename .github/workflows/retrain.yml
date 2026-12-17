@@ -56,13 +56,13 @@ jobs:
           name: reports
           path: reports
 
-      - name: Publish the API with the new model
+      # Even if the model stays the same: the new image has the latest security updates.
+      - name: Publish the API with the model in use
         run: |
-          if [ "$(jq .decision.released reports/report.json)" = true ]; then
-            docker build --tag "$IMAGE:latest" --tag "$IMAGE:model-$(date +%Y-%m)" .
-            docker run --detach --name api --publish 8000:8000 "$IMAGE:latest"
-            curl --silent --fail --retry 10 --retry-delay 2 --retry-all-errors \
-              --json '{"names": ["LEEDS PLUMBING AND HEATING LTD"]}' localhost:8000/classify
-            echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-            docker push --all-tags "$IMAGE"
-          fi
+          docker build --tag "$IMAGE:latest" --tag "$IMAGE:$(date +%Y-%m)" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+          docker run --detach --name api --publish 8000:8000 "$IMAGE:latest"
+          curl --silent --fail --retry 10 --retry-delay 2 --retry-all-errors \
+            --json '{"names": ["LEEDS PLUMBING AND HEATING LTD"]}' localhost:8000/classify
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push --all-tags "$IMAGE"
